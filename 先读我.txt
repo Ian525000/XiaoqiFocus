@@ -1,0 +1,23 @@
+﻿小憩专注  |  Windows 桌面版
+和小满一起，专注 100 小时
+
+1. 请把整个文件夹解压到固定位置，双击「小憩专注.exe」。
+2. 选择是否需要早晚提醒。想先试试，可以选「暂不开启」。
+3. 点「先做两分钟」，写下眼前最容易开始的一步。
+4. 计时中最小化会保留浮窗。要彻底退出，右键系统托盘的小猫，选择「退出」。
+
+Ctrl + Alt + J    等 AI
+Ctrl + Alt + U    想看手机
+Ctrl + Alt + K    暂存想法
+Alt + A           截图
+
+快捷键可以在偏好设置中修改。等 AI 只负责计时，需要你主动点「AI 好了」。
+
+本机存档位于 %LOCALAPPDATA%\XiaoqiFocusPreview，内容为明文。
+升级前先从托盘退出并备份存档。试用版用户如果开启了登录自启，请先在试用版
+中关闭，彻底退出试用版后再打开新版，按需重新开启。
+
+详细用法见「使用说明.md」，用记事本也能打开。
+项目主页 https://github.com/Ian525000/XiaoqiFocus
+非商业使用免费。商用须先取得作者 Ian525000 明确同意，详见 LICENSE.txt。
+商用申请 https://github.com/Ian525000/XiaoqiFocus/issues/new?template=commercial.md
