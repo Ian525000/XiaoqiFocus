@@ -117,6 +117,12 @@ namespace Xiaoqi
         {
             return state.Hotkeys && (id!=4||profile.CaptureEnabled);
         }
+        bool ClaimMissingKey(ShortcutProfile profile,int id)
+        {
+            if(liveKeys[id]!=0 || !WantsKey(profile,id) || !claimKey(id,profile.Keys[id]))return false;
+            liveKeys[id]=profile.Keys[id];
+            return true;
+        }
 
         // Release only assignments that changed. A failed retry must not disturb
         // any working shortcuts, even when a second application is also running.
@@ -128,9 +134,7 @@ namespace Xiaoqi
                 releaseKey(id);
                 liveKeys[id]=0;
             }
-            for(int id=1;id<=4;id++)
-                if(liveKeys[id]==0 && WantsKey(profile,id) && claimKey(id,profile.Keys[id]))
-                    liveKeys[id]=profile.Keys[id];
+            for(int id=1;id<=4;id++)ClaimMissingKey(profile,id);
             keyJ=liveKeys[1]!=0;keyK=liveKeys[2]!=0;keyU=liveKeys[3]!=0;
         }
         void BindKeys(){ApplyKeys(shortcuts);}
@@ -147,6 +151,22 @@ namespace Xiaoqi
         {
             listening=0;keyMessage="";
             Preference(()=>{state.Hotkeys=value;BindKeys();});
+        }
+        void RetryCaptureIfMissing()
+        {
+            // Never rebind working keys or cancel a user's in-progress recording.
+            if(quitting || listening!=0 || Capturing || !ClaimMissingKey(shortcuts,4))return;
+            if(page=="hotkeys")
+            {
+                if(!keyWarning || keyMessage=="")
+                {
+                    keyMessage=ShortcutText(4)+" 已自动恢复，可以截图了。";
+                    keyWarning=false;
+                }
+                Render();
+            }
+            else if(page=="settings")Render();
+            else RefreshCaptureLabels();
         }
         void RetryHotkeys()
         {
@@ -299,7 +319,8 @@ namespace Xiaoqi
             if(listening!=0 && info=="")info="按下新的组合键。可用 Ctrl 或 Alt 搭配字母、数字。\n也可以使用 F1–F11。按 Esc 取消。";
             else if(listening==0 && conflict!=0 && !alert)
             {
-                info=ShortcutText(conflict)+" 不可用，可能已被占用。\n释放按键后可点「重新检测」。";
+                info=conflict==4?ShortcutText(4)+" 暂不可用，正在自动重试。\n按键释放后会自动恢复。":
+                    ShortcutText(conflict)+" 不可用，可能已被占用。\n释放按键后可点「重新检测」。";
                 alert=true;
             }
             else if(info=="" && keepKeyBackup){info="未能读取快捷键文件，暂用默认设置。\n下次更改时会保留原文件。";alert=true;}

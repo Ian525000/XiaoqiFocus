@@ -118,13 +118,14 @@ namespace Xiaoqi
             ActionBtn(main,342,340,120,39,"声音与试听",()=>Go("sounds"),"bell",false,14,Mint,Green);
             Toggle(main,481,341,state.Sound,"到点提示音",v=>SetAudioPreference(()=>state.Sound=v));
             string shot=!state.Hotkeys?"全局快捷键已关闭，仍可从托盘截图。":!CaptureKeyEnabled?"等 AI、速记和手机提醒已开启，截图按键单独关闭。":
-                ShortcutText(4)+(CaptureKeyActive?"    快速截图":"    截图键不可用，请修改或重试");
+                ShortcutText(4)+(CaptureKeyActive?"    快速截图":"    截图键暂不可用，正在自动重试");
             Setting(400,"全局快捷键",shot,state.Hotkeys,ToggleAllKeys);
             ActionBtn(main,24,458,244,40,"快捷键与截图",()=>Go("hotkeys"),"keys",false,14,Mint,Green);
             ActionBtn(main,280,458,244,40,"早晚提醒",OpenSchedule,"bell",false,14,Mint,Green);
             Box(main,24,510,500,1,LineColor);
             Text(main,"右键托盘小猫可以退出。退出时保留进度并暂停。",25,522,499,13,Muted);
             ActionBtn(main,24,556,181,43,"退出小憩专注",Quit,"exit");
+            ActionBtn(main,216,556,126,43,"新手指引",()=>Go("guide"),"start",false,14,Mint,Green);
             ActionBtn(main,353,556,171,43,"返回计时器",()=>{confirmGuard=false;Go("home");},"back",true);
         }
     }

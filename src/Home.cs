@@ -11,6 +11,8 @@ namespace Xiaoqi
         const int W=548, H=624;
         Canvas main, mini;
         TextBlock clock, chipTime;
+        Button captureButton;
+        TextBlock homeKeyHint;
         Border progress, chipProgress;
         Image pet, chipPet;
         string page="home";
@@ -57,9 +59,11 @@ namespace Xiaoqi
             SyncFocus();
             if(reviewPrompt!=null)RefreshReviewStats();
             ClearView(main); pet=null; clock=null; progress=null; stepField=null;
+            captureButton=null;homeKeyHint=null;
             Header();
             switch(page)
             {
+                case "guide": GuidePage(); break;
                 case "warmup": PracticeView(true); break;
                 case "plan": PlanView(); break;
                 case "schedule": SchedulePage(); break;
@@ -104,11 +108,18 @@ namespace Xiaoqi
         {
             var drag=Box(main,4,2,W-8,51,Clear,12);
             drag.MouseLeftButtonDown+=(s,e)=>Drag(full,e);
-            if(page=="schedule" && firstSchedule)
+            if(page=="guide" || (page=="schedule" && firstSchedule))
             {
-                Text(main,"欢迎使用小憩专注",26,15,355,17,Ink,true).IsHitTestVisible=false;
+                bool guide=page=="guide";
+                if(guide && !plans.Configured)
+                {
+                    Cat(main,21,6,40,0,state.Equipped).IsHitTestVisible=false;
+                    ActionBtn(main,351,11,93,32,"跳过指引",BackPage,null,false,14,Clear,Muted);
+                }
+                else Small(main,18,11,"back",guide?"返回偏好设置":"返回新手指引",BackPage,34,Ink);
+                Text(main,guide?"小憩专注 · 新手指引":"早晚提醒",65,15,278,17,Ink,true).IsHitTestVisible=false;
                 Small(main,457,11,"minus","最小化",Minimize);
-                Small(main,494,11,"close","收到系统托盘",CloseMain);
+                Small(main,494,11,"close",DockTimer?"收起并保留计时浮窗":"收到系统托盘",CloseMain);
                 return;
             }
             if(page=="home")
@@ -125,14 +136,25 @@ namespace Xiaoqi
                 Text(main,page=="schedule"?"早晚提醒":page=="review"?ReviewTitle:page=="sounds"?"小满的提示音":page=="hotkeys"?"快捷键与截图":page=="settings"?"偏好设置":page=="notes"?"灵感暂存箱":page=="stats"?"专注记录":
                     page=="shop"?"小满的家":page=="plan"?"今日计划":page=="choices"?"自控记录":page=="warmup"?"开工前热身":JourneyTitle,61,15,180,17,Ink,true).IsHitTestVisible=false;
             }
-            var camera=Small(main,248,11,"capture","立即截图",()=>BeginCapture(true),32,Green);
-            camera.ToolTip="立即截图"+(CaptureKeyActive?"   "+ShortcutText(4):"")+"   ·   临时隐藏主窗口";
+            captureButton=Small(main,248,11,"capture","立即截图",()=>BeginCapture(true),32,Green);
+            RefreshCaptureLabels();
             Btn(main,295,12,69,31,Row(Coin(19),Label(state.Coins.ToString(),14,Gold,true)),()=>Go("shop"),
                 "用金币给小满换装","#FFF6DE","#FFEAB8",16);
             Small(main,378,11,"mini","切换为桌面浮窗",ShowMini);
             Small(main,415,11,"settings","偏好设置与快捷键",()=>Go("settings"));
             Small(main,457,11,"minus","最小化",Minimize);
             Small(main,494,11,"close",DockTimer?"收起并保留计时浮窗":"收到系统托盘，右键托盘图标可退出",CloseMain);
+        }
+        // Refresh in place so a background retry cannot disturb text entry or the timer.
+        void RefreshCaptureLabels()
+        {
+            if(captureButton!=null)
+                captureButton.ToolTip="立即截图"+(CaptureKeyActive?"   "+ShortcutText(4):"")+"   ·   临时隐藏主窗口";
+            if(homeKeyHint==null)return;
+            bool busy=CaptureKeyEnabled&&!CaptureKeyActive;
+            homeKeyHint.Text=busy?"截图键暂不可用，自动重试中":CaptureKeyActive?"截图    "+ShortcutText(4):
+                keyJ?"等 AI    "+ShortcutText(1):"快捷键与截图";
+            homeKeyHint.Foreground=B(busy?"#975523":Muted);
         }
         void Home()
         {
@@ -166,12 +188,6 @@ namespace Xiaoqi
                 Toggle(main,141,501,state.Reminders,"识别微信、视频号和小红书",ToggleReminders);
             }
             else Text(main,modeNames[idx]+"期间暂停走神提醒",24,506,222,14,Muted);
-            bool busy=CaptureKeyEnabled&&!CaptureKeyActive;
-            string caption=busy?"截图键被占用，点此修改":CaptureKeyActive?"截图    "+ShortcutText(4):
-                keyJ?"等 AI    "+ShortcutText(1):"快捷键与截图";
-            var keyHint=Label(caption,13,busy?"#975523":Muted);
-            keyHint.MaxWidth=224;
-            var keys=Row(Icon("keys",17,Muted),keyHint);
             if(done && FocusTimer)
             {
                 string reward=FinishedStory?style.ReadEnding?"查看通关纪念":"和小满一起拆信":
@@ -179,7 +195,14 @@ namespace Xiaoqi
                     "再过 "+SpanLabel(Story.All[LastStory+1].At-Age)+" 解锁新故事";
                 ActionBtn(main,259,500,265,33,reward,VisitReward,FinishedStory?"letter":"start",false,13,Mint,Green);
             }
-            else Btn(main,259,500,265,33,keys,()=>Go("hotkeys"),"查看全局快捷键");
+            else
+            {
+                homeKeyHint=Label("",13,Muted);
+                homeKeyHint.MaxWidth=224;
+                RefreshCaptureLabels();
+                var keys=Row(Icon("keys",17,Muted),homeKeyHint);
+                Btn(main,259,500,265,33,keys,()=>Go("hotkeys"),"查看全局快捷键");
+            }
             Box(main,24,546,500,1,LineColor);
             var t=Row(Label("今日专注",14,Ink,true),Label(state.TodayMinutes+" / 25 分钟",13,Green,true));
             Put(main,t,26,563);
@@ -217,20 +240,25 @@ namespace Xiaoqi
                 }
             }
             else if(!offer)Text(main,mode==Mode.Start?"做完就可以停":"回完随时可结束",362,343,160,13,Muted).TextAlignment=TextAlignment.Right;
-            var input=Entry(main,24,379,451,43,currentIdea,draft[idx],120);
-            int source=idx;
+            TaskEntry(idx,379,StartSelected);
+            ActionBtn(main,24,438,352,49,mode==Mode.Reply?
+                "回消息   3 分钟":"开始 "+minutes[idx]+" 分钟",StartSelected,"play",true,16);
+            PhoneButton(389,438,135);
+        }
+        TextBox TaskEntry(int source,double y,Action start)
+        {
+            var options=ideas[source];
+            var input=Entry(main,24,y,451,43,options[suggestion[source]],draft[source],120);
             input.TextChanged+=(s,e)=>draft[source]=input.Text;
-            input.KeyDown+=(s,e)=>{if(e.Key==Key.Return){e.Handled=true;StartSelected();}};
-            var swap=Btn(main,482,379,42,43,Icon("rotate",18,Green),()=>{
-                suggestion[idx]=(suggestion[idx]+1)%ideas[idx].Length;
-                if(draft[idx].Length>0){input.Text=currentIdea;input.SelectAll();input.Focus();}
+            input.KeyDown+=(s,e)=>{if(e.Key==Key.Return){e.Handled=true;start();}};
+            var swap=Btn(main,482,y,42,43,Icon("rotate",18,Green),()=>{
+                suggestion[source]=(suggestion[source]+1)%options.Length;
+                if(draft[source].Length>0){input.Text=options[suggestion[source]];input.SelectAll();input.Focus();}
                 else Render();
             },"换个建议",Soft,Mint,10);
             swap.IsEnabled=String.IsNullOrWhiteSpace(input.Text);
             input.TextChanged+=(s,e)=>swap.IsEnabled=String.IsNullOrWhiteSpace(input.Text);
-            ActionBtn(main,24,438,352,49,mode==Mode.Reply?
-                "回消息   3 分钟":"开始 "+minutes[idx]+" 分钟",StartSelected,"play",true,16);
-            PhoneButton(389,438,135);
+            return input;
         }
         void PhoneButton(double x,double y,double width)
         {

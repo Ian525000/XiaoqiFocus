@@ -17,7 +17,7 @@ namespace Xiaoqi
         TextBox planField,reviewField;
         string ReviewTitle {get{return reviewDate==day?"今日复盘":reviewDate.ToString("M月d日")+"复盘";}}
         bool ReviewOn {get{return reviewChoice==0?planOn:reviewChoice==1;}}
-        string ScheduleBackLabel {get{return scheduleBack=="plan"?"返回计划清单":scheduleBack=="settings"?"返回偏好设置":"返回计时器";}}
+        string ScheduleBackLabel {get{return scheduleBack=="guide"?"返回新手指引":scheduleBack=="plan"?"返回计划清单":scheduleBack=="settings"?"返回偏好设置":"返回计时器";}}
 
         static string AtTime(int minute)
         {
@@ -40,11 +40,10 @@ namespace Xiaoqi
         void PrepareSchedule(bool first)
         {
             firstSchedule=first;
-            scheduleBack=page=="plan"?"plan":page=="settings"?"settings":"home";
+            scheduleBack=page=="plan" || page=="settings" || page=="guide"?page:"home";
             planOn=plans.Enabled;allDays=plans.AllWeek;reviewChoice=plans.ReviewMode;
             planClock=AtTime(plans.PlanMinute);reviewClock=AtTime(plans.ReviewMinute);
             scheduleProblem="";
-            if(first)page="schedule";
         }
         void OpenSchedule()
         {
@@ -52,7 +51,7 @@ namespace Xiaoqi
             {
                 HideMorning();HideReview();
                 if(page=="plan" && planList!=null)listOffset=planList.VerticalOffset;
-                PrepareSchedule(false);Go("schedule");
+                PrepareSchedule(page=="guide" && !plans.Configured);Go("schedule");
             }
             ShowMain();
         }
@@ -183,7 +182,7 @@ namespace Xiaoqi
             ActionBtn(main,24,550,169,47,firstSchedule?"暂不开启":"取消",()=>{
                 if(firstSchedule)SaveSchedule(true);else BackPage();
             },null,false,15);
-            ActionBtn(main,207,550,317,47,firstSchedule?"保存并开始":"保存设置",()=>SaveSchedule(false),"check",true,16);
+            ActionBtn(main,207,550,317,47,firstSchedule?"保存提醒":"保存设置",()=>SaveSchedule(false),"check",true,16);
         }
 
         void ShowReviewPrompt()

@@ -95,7 +95,8 @@ namespace Xiaoqi
         }
         void BackPage()
         {
-            if(page=="schedule"){if(!firstSchedule)Go(scheduleBack);return;}
+            if(page=="guide"){if(plans.Configured)Go("settings");else LeaveGuide(false);return;}
+            if(page=="schedule"){firstSchedule=false;Go(scheduleBack);return;}
             if(page=="review"){ReturnFromReview();return;}
             if(page=="sounds"){Go("settings");return;}
             if(page=="shop" && shelf==4){ChangeShelf(previousShelf);return;}

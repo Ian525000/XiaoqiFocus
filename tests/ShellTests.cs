@@ -106,6 +106,35 @@ namespace Xiaoqi
             }
             return null;
         }
+        static void ClickShell(DependencyObject view,string name)
+        {
+            var b=FindButton(view,name);
+            Expect(b!=null && b.IsVisible && b.IsEnabled,"Missing shell button "+name);
+            b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        }
+        static void GuideWindows(string path,DateTime now)
+        {
+            var data=new Engine(path,()=>now.ToUniversalTime()){Sound=false,Reminders=false,Hotkeys=false};
+            var d=new Desk(data,false,true,true);
+            try
+            {
+                d.full.Opacity=d.chip.Opacity=0;
+                d.ShowMain();ClickShell(d.main,"开始 2 分钟");
+                Expect(!d.full.IsVisible && d.chip.IsVisible && d.chipTime.Text=="02:00" &&
+                    d.morning==null && d.reviewPrompt==null,"First start opens floating timer without prompts");
+                now=now.AddSeconds(5);d.OnTick();
+                ClickShell(d.mini,"打开计时器");
+                Expect(d.full.IsVisible && !d.chip.IsVisible && d.page=="home" &&
+                    data.Phase==Phase.Running && data.Remaining==115,"Click cat to return to running timer");
+            }
+            finally
+            {
+                d.Cleanup();d.chip.Close();d.full.Close();
+                File.Delete(Path.Combine(path,"state.xml"));
+                File.Delete(Path.Combine(path,"planner.xml"));
+                Directory.Delete(path,false);
+            }
+        }
         internal static void NativeTest()
         {
             var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"shell-"+Guid.NewGuid().ToString("N"));
@@ -113,15 +142,17 @@ namespace Xiaoqi
             try
             {
                 var now=new DateTime(2026,12,11,9,30,0,DateTimeKind.Local);
+                GuideWindows(Path.Combine(path,"guide"),now);
                 var data=new Engine(path,()=>now.ToUniversalTime()){Sound=false,Reminders=false,Hotkeys=false};
                 // The tray only sends prompts once the initial setup has been accepted.
                 var d=new Desk(data,false,true,true);
-                Expect(!d.plans.Configured && d.page=="schedule" && !d.full.IsVisible && d.morning==null && d.reviewPrompt==null,
+                Expect(!d.plans.Configured && d.page=="guide" && !d.full.IsVisible && d.morning==null && d.reviewPrompt==null,
                     "Unconfirmed preferences stay quiet");
                 d.full.Opacity=0;d.tipSent=true;
                 d.ShowMain();
-                Expect(d.full.IsVisible && d.page=="schedule","First regular open presents setup");
-                d.SaveSchedule(false);
+                Expect(d.full.IsVisible && d.page=="guide","First regular open presents guide");
+                ClickShell(d.main,"设置早晚提醒");
+                ClickShell(d.main,"保存提醒");
                 Expect(d.plans.Configured && d.page=="plan" && d.morning==null && !d.plans.ShouldAsk(now),"One in-app check-in on setup");
                 d.ToTray();
                 now=now.AddDays(4);d.OnTick();

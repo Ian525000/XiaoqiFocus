@@ -69,7 +69,7 @@ namespace Xiaoqi
             {
                 // Remember that setup is still pending even if a state file is saved on exit.
                 if(!plans.SaveFailed)plans.Save();
-                PrepareSchedule(true);
+                page="guide";
             }
             main=Frame(W,H);mini=Frame(348,96,"#FDFFFC",17);
             mini.MouseEnter+=(o,a)=>MiniActions();
@@ -354,6 +354,8 @@ namespace Xiaoqi
         void OnTick()
         {
             ticks=(ticks+1)%100000;
+            // The existing 250 ms heartbeat also runs while minimized to the tray.
+            if(ticks%8==0)RetryCaptureIfMissing();
             if(saveStepIn>0 && --saveStepIn==0)state.Save();
             bool pausedBefore=state.AutoPaused;
             if(state.Tick())FinishNotice();

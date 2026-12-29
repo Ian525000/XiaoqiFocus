@@ -22,7 +22,9 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 .\package.ps1
 ```
 
-第一条命令会运行本地测试、生成图标，把插画和七段提示音嵌入程序。省略 `-Test` 可以只构建。生成的可执行文件是根目录的 `小憩专注.exe`。第二条命令会重新构建并运行测试，检查文件版本后，将运行包和校验清单写入 `dist`。只打包指定的五份文件，不包含存档、调试日志和测试输出。日常发布可以只运行第二条命令。
+第一条命令会运行本地测试、生成图标，把插画和七段提示音嵌入程序。省略 `-Test` 可以只构建。生成的可执行文件是根目录的 `小憩专注.exe`。第二条命令会重新构建并运行测试，检查文件版本后，将运行包和校验清单写入 `dist`。日常发布可以只运行第二条命令。
+
+运行包只含程序、`01-新手指引.png`、`先读我.txt`、`使用说明.md`、`LICENSE.txt` 和 `NOTICE.md`。每次打包都会用隔离的示例任务重新渲染图解，源图为 `tests/WindowsGuide.png`。首次启动页的预览为 `tests/WelcomeGuide.png`。发布前可用这两张图更新仓库的 [Windows 图解](预览/Windows新手指引.png) 和 [首屏预览](预览/新手指引.png)。
 
 ### 可选实窗检查
 
@@ -40,6 +42,7 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 | 内容 | 代码 |
 | --- | --- |
 | 窗口、倒计时、结算 | [Desk](src/Desk.cs) · [Engine](src/Engine.cs) · [Completion](src/Completion.cs) |
+| 新手指引、随包图解 | [Guide](src/Guide.cs) · [ScheduleTests](tests/ScheduleTests.cs) |
 | 等 AI 和防分心 | [Wait](src/Wait.cs) · [Urge](src/Urge.cs) · [Practice](src/Practice.cs) · [Guard](src/Guard.cs) |
 | 清单、早晚提醒、复盘 | [Planner](src/Planner.cs) · [Schedule](src/Schedule.cs) · [Review](src/Review.cs) |
 | 小满、故事与成长 | [Kitty](src/Kitty.cs) · [StoryBook](src/StoryBook.cs) · [Journey](src/Journey.cs) |

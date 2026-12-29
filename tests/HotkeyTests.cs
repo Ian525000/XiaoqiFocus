@@ -49,11 +49,64 @@ namespace Xiaoqi
                 VerifyKey(Canvas.GetLeft(element)+element.ActualWidth<=main.Width+1 &&
                     Canvas.GetTop(element)+element.ActualHeight<=main.Height+1,"Bounds: "+name+" "+element);
         }
+        static void CheckAutomaticRecovery(string dir)
+        {
+            var d=new Desk(new Engine(dir),true);
+            d.UnbindKeys();
+            bool busy=true;
+            int attempts=0;
+            d.claimKey=(id,key)=>{
+                if(id!=4)return id!=2;
+                attempts++;
+                return !busy;
+            };
+            d.BindKeys();
+            d.Go("hotkeys");
+            VerifyKey(!d.CaptureKeyActive && !d.keyK && attempts==1,"initial simultaneous conflicts");
+            for(int i=0;i<7;i++)d.OnTick();
+            VerifyKey(attempts==1,"no tight polling");
+            d.OnTick();
+            VerifyKey(attempts==2 && !d.CaptureKeyActive,"retry still occupied");
+            busy=false;
+            d.StartRecording(4);
+            for(int i=0;i<8;i++)d.OnTick();
+            VerifyKey(attempts==2 && d.listening==4,"recording not interrupted");
+            d.StopRecording();
+            d.captureSession=new CaptureSession();
+            d.RetryCaptureIfMissing();d.captureSession=null;
+            VerifyKey(attempts==2,"defer until snip closes");
+            for(int i=0;i<8;i++)d.OnTick();
+            VerifyKey(attempts==3 && d.liveKeys[4]==0x0141 && !d.keyK && d.keyJ && d.keyU,
+                "recovers only the requested capture chord");
+            VerifyKey(!d.main.Children.OfType<Button>().Any(b=>AutomationProperties.GetName(b)=="改用 Ctrl + Alt + A"),
+                "remove stale conflict action");
+            for(int i=0;i<16;i++)d.OnTick();
+            VerifyKey(attempts==3 && !File.Exists(d.KeyFile),"no repeat registration or config writes");
+
+            d.UnbindKeys();
+            d.Go("home");
+            var input=d.main.Children.OfType<Border>().Select(b=>b.Child).OfType<Grid>()
+                .SelectMany(grid=>grid.Children.OfType<TextBox>()).Single();
+            input.Text="正在输入";input.CaretIndex=2;
+            d.shortcuts.Keys[4]=0x0341;
+            d.shortcuts.CaptureEnabled=false;d.RetryCaptureIfMissing();
+            d.shortcuts.CaptureEnabled=true;d.state.Hotkeys=false;d.RetryCaptureIfMissing();
+            d.state.Hotkeys=true;d.quitting=true;d.RetryCaptureIfMissing();
+            d.quitting=false;
+            VerifyKey(attempts==3 && !d.CaptureKeyActive,"honor both switches and exit");
+            d.RetryCaptureIfMissing();
+            VerifyKey(d.liveKeys[4]==0x0341 && attempts==4 &&
+                d.homeKeyHint.Text.Contains("Ctrl + Alt + A") && d.captureButton.ToolTip.ToString().Contains("Ctrl + Alt + A"),
+                "refresh current custom chord and tooltip");
+            VerifyKey(d.main.IsAncestorOf(input) && input.Text=="正在输入" && input.CaretIndex==2,
+                "automatic recovery preserves draft and caret");
+        }
         internal static void ValidateHotkeys()
         {
             string dir=Path.Combine(Environment.CurrentDirectory,"tests","keys-"+Guid.NewGuid().ToString("N"));
             try
             {
+                CheckAutomaticRecovery(dir);
                 var e=new Engine(dir);
                 var d=new Desk(e,true);
                 VerifyKey(d.CaptureKeyEnabled&&d.CaptureKeyActive&&!d.CaptureQuick,"default shortcut and editor");
